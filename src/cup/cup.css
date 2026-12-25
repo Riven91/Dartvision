@@ -1,0 +1,291 @@
+.cup {
+  max-width: 1180px;
+  width: 100%;
+  margin: auto;
+  padding: 16px clamp(12px, 3vw, 34px) 60px;
+}
+.cup.library,
+.builder {
+  max-width: 600px;
+  margin: auto;
+}
+.cup header {
+  justify-content: space-between;
+}
+.cup header button {
+  width: auto;
+  padding-inline: 16px;
+}
+.cup h1 {
+  font: italic 800 clamp(38px, 5vw, 68px)/1 var(--display);
+  margin: 14px 0 24px;
+}
+.cup .hero h1 {
+  font-size: clamp(54px, 8vw, 82px);
+  text-shadow: 2px 3px 14px #000;
+}
+.cup button {
+  margin: 4px 0;
+}
+.cup .primary {
+  margin: 12px 0;
+  font-weight: 800;
+}
+.cup .current,
+.podium {
+  background: linear-gradient(125deg, #11382d, #141b1d 68%);
+  border: 1px solid #285947;
+  padding: 20px;
+  border-radius: 20px;
+}
+.cup .current h2 {
+  margin-top: 12px;
+  font-size: clamp(22px, 3vw, 36px);
+}
+.cup textarea {
+  font: inherit;
+  padding: 12px;
+  width: 100%;
+  border-radius: 14px;
+  background: var(--panel);
+  color: white;
+  margin-top: 8px;
+}
+.cup footer {
+  position: sticky;
+  bottom: 0;
+  background: #0b0d10f8;
+  padding: 8px 0 max(6px, env(safe-area-inset-bottom));
+  z-index: 2;
+}
+.builder {
+  min-height: 96dvh;
+  display: flex;
+  flex-direction: column;
+}
+.builder footer {
+  margin-top: auto;
+}
+.builder header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.builder footer small {
+  color: #ffda8b;
+}
+.switches,
+.fixtures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 6px;
+  margin: 16px 0;
+}
+.switches button {
+  font-size: 14px;
+}
+.fixtures {
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.fixture {
+  background: var(--panel);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  padding: 14px;
+  margin: 6px 0;
+}
+.fixture > div:not(.table) {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  gap: 8px;
+}
+.fixture span {
+  flex: none;
+  color: var(--dim);
+  font-size: 13px;
+}
+.fixture button {
+  color: var(--green);
+  font-size: 14px;
+}
+.fixture.live,
+.focus .fixture {
+  border-color: var(--green);
+}
+.table,
+.tree {
+  overflow: auto;
+  max-height: 73dvh;
+  overscroll-behavior: contain;
+}
+.tree {
+  background: radial-gradient(#253031 1px, transparent 1px) 0 0/18px 18px;
+  padding: 12px;
+}
+.canvas {
+  position: relative;
+  transform-origin: top left;
+}
+.cup table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.cup th,
+.cup td {
+  padding: 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.cup th {
+  color: var(--green);
+  background: #10231f;
+  position: sticky;
+  top: 0;
+}
+.cup td:first-child,
+.cup th:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  background: #14191c;
+}
+.podium {
+  text-align: center;
+  animation: win 0.45s ease-out;
+}
+.podium h1 {
+  color: var(--green);
+}
+@keyframes win {
+  from {
+    transform: translateY(12px);
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .podium {
+    animation: none;
+  }
+}
+.audience {
+  text-align: center;
+  padding: 2dvh 3vw;
+  overflow-wrap: anywhere;
+}
+.audience h2,
+.audience p {
+  font-size: clamp(19px, min(3vw, 5dvh), 68px);
+}
+.duel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3vw;
+  margin: 3dvh 0;
+}
+.duel strong {
+  font: 700 min(18vw, 32dvh)/1 var(--display);
+}
+@media (max-width: 420px) {
+  nav button {
+    font-size: 10px;
+    padding-inline: 2px;
+  }
+  .builder header {
+    gap: 4px;
+  }
+  .cup header button {
+    padding-inline: 10px;
+  }
+}
+@media print {
+  body,
+  .cup,
+  .cup * {
+    color: black !important;
+    background: white !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .cup button,
+  .cup header,
+  .switches {
+    display: none;
+  }
+  .fixture,
+  tr {
+    break-inside: avoid;
+  }
+  .tree .canvas {
+    transform: none !important;
+  }
+  .canvas > div {
+    position: static !important;
+    display: inline-block;
+    vertical-align: top;
+  }
+  .canvas svg {
+    display: none;
+  }
+  .tree div {
+    height: auto !important;
+    width: auto !important;
+  }
+  .cup table {
+    font-size: 9pt;
+  }
+  .cup td,
+  .cup th {
+    padding: 3px;
+  }
+}
+.bracket h1 {
+  font-size: 32px;
+  margin: 6px 0;
+}
+.bracket header {
+  margin: 0;
+}
+.bracket .switches {
+  margin: 6px 0;
+}
+@media (min-width: 740px) {
+  .bracket header {
+    float: right;
+  }
+  .bracket .switches {
+    clear: both;
+  }
+}
+@media (max-width: 600px) {
+  .switches button:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+}
+@media print {
+  .cup .table {
+    overflow: visible !important;
+  }
+  .cup .table:has(th:nth-child(14)) table,
+  .cup .table:has(th:nth-child(14)) tbody {
+    display: block;
+  }
+  .cup .table:has(th:nth-child(14)) tr {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .cup .table:has(th:nth-child(14)) td:first-child {
+    width: 100%;
+    font-weight: bold;
+  }
+  .cup .table:has(th:nth-child(14)) thead {
+    display: none;
+  }
+  .cup .table:has(th:nth-child(14)) td::before {
+    content: attr(data-title) ' ';
+  }
+}

@@ -3,6 +3,11 @@ export type Config = {
   names: string[]
   start: number
   legs: number
+  master?: boolean
+  sets?: number
+  lead?: boolean
+  cap?: number
+  first?: number
   doubleIn: boolean
   out: Out
   full: boolean
@@ -46,7 +51,7 @@ export function finish(f: string, c: Config) {
   )
 }
 function opens(f: string, c: Config) {
-  return doubles.includes(f) || (c.full && f === '25')
+  return (c.master && triples.includes(f)) || doubles.includes(f) || (c.full && f === '25')
 }
 // Exact-length search. A sum is one event, the path is only a feasibility witness.
 export function route(
@@ -66,7 +71,7 @@ export function route(
           ? [last]
           : fields
         : !open
-          ? [...doubles, '0']
+          ? [...doubles, ...(c.master ? triples : []), '0']
           : [...triples, ...singles, '25', ...doubles, '0']
     for (const f of choices) {
       if (!fields.includes(f)) continue
@@ -94,6 +99,16 @@ export function checkout(rest: number, darts: number, c: Config, open = true) {
 }
 function stats() {
   return {
+    sets: 0,
+    setLegs: 0,
+    sixty: 0,
+    bulls: 0,
+    busts: 0,
+    nine: 0,
+    incompleteNine: false,
+    firstPoints: 0,
+    fastest: 0,
+    legDarts: 0,
     darts: 0,
     points: 0,
     legs: 0,
@@ -121,7 +136,7 @@ export type Turn = {
 function turn(who: number, remaining: number, openAtStart: boolean): Turn {
   return { who, items: [], score: 0, darts: 0, bust: false, won: false, remaining, openAtStart }
 }
-export function replay({ config: c, events }: Match) {
+export function replay({ config: c, events, id }: Match) {
   const players = c.names.map((name) => ({
     name,
     rest: c.start,
@@ -129,10 +144,11 @@ export function replay({ config: c, events }: Match) {
     stats: stats(),
   }))
   const log: Turn[] = []
-  let current = turn(0, c.start, players[0].open),
+  let current = turn(c.first ?? 0, c.start, players[0].open),
     winner = -1,
     leg = 1
   const ids = new Set<string>()
+  const legs: { id: string; setId: string; winner: number }[] = []
   for (const e of events) {
     if (winner >= 0 || ids.has(e.id)) continue
     const t = current,
@@ -172,6 +188,7 @@ export function replay({ config: c, events }: Match) {
       (left === 1 && c.out !== 'Straight') ||
       (left === 0 && (!finish(e.field || e.last || '0', c) || !p.open))
     ) {
+      s.busts++
       t.bust = true
       s.points -= t.score
       t.score = 0
@@ -183,10 +200,35 @@ export function replay({ config: c, events }: Match) {
       s.legs++
       if (e.field) s.success++
       s.highOut = Math.max(s.highOut, t.score)
-      if (s.legs >= c.legs) winner = t.who
+      legs.push({
+        id: id + '/leg/' + leg,
+        setId: id + '/set/' + (1 + players.reduce((v, p) => v + p.stats.sets, 0)),
+        winner: t.who,
+      })
+      s.setLegs++
+      if (
+        s.setLegs >= c.legs &&
+        (!c.lead || s.setLegs - players[1 - t.who].stats.setLegs >= 2 || (c.cap && s.setLegs >= c.cap))
+      ) {
+        if (c.sets && c.sets > 0) s.sets++
+        if (!c.sets || s.sets >= c.sets) winner = t.who
+        else players.forEach((x) => (x.stats.setLegs = 0))
+      }
     } else p.rest = left
     if (t.bust || t.won || e.end || t.darts === 3 || e.total !== undefined) {
       t.remaining = p.rest
+      if (t.score >= 60) s.sixty++
+      s.bulls += t.items.filter((x) => x.field === 'Bull').length
+      if (s.legDarts < 9) {
+        if (s.legDarts + t.darts > 9) s.incompleteNine = true
+        s.nine += t.darts
+        s.firstPoints += t.score
+      }
+      s.legDarts += t.darts
+      if (t.won) {
+        s.fastest = Math.min(s.fastest || Infinity, s.legDarts)
+        players.forEach((x) => (x.stats.legDarts = 0))
+      }
       log.push(t)
       s.best = Math.max(s.best, t.score)
       if (t.score >= 100) s.hundreds++
@@ -194,7 +236,7 @@ export function replay({ config: c, events }: Match) {
       if (t.score === 180) s.max++
       let next = (t.who + 1) % players.length
       if (t.won && winner < 0) {
-        next = leg++ % players.length
+        next = ((c.first ?? 0) + leg++) % players.length
         for (const player of players) {
           player.rest = c.start
           player.open = !c.doubleIn
@@ -203,7 +245,7 @@ export function replay({ config: c, events }: Match) {
       current = turn(next, players[next].rest, players[next].open)
     }
   }
-  return { players, current, winner, leg, log, active: players[current.who], previous: log.at(-1) }
+  return { players, current, winner, leg, legs, log, active: players[current.who], previous: log.at(-1) }
 }
 export function undo(m: Match) {
   const events = m.events.slice(0, -1)

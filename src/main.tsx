@@ -38,6 +38,7 @@ import { steel, type Board } from './geometry'
 import { Studio, type Change } from './Studio'
 import { Preferences, StatsList, announce } from './extras'
 import './style.css'
+import { Cups } from './cup/Cups'
 
 export function Icon({
   title,
@@ -209,14 +210,15 @@ type Props = {
   board: Board
   settings: (p: Partial<Settings>) => void
 }
-function Game({
+export function Game({
+  cup,
   data,
   update,
   board,
   settings,
   home,
   start,
-}: Props & { home: () => void; start: (c: Config) => void }) {
+}: Props & { cup?: boolean; home: () => void; start: (c: Config) => void }) {
   const m = data.game!,
     c = m.config
   const [sheet, popup] = useState(''),
@@ -317,7 +319,9 @@ function Game({
                 <strong>{p.rest}</strong>
                 <div>
                   {!p.open
-                    ? 'Double In'
+                    ? c.master
+                      ? 'Master In'
+                      : 'Double In'
                     : route
                       ? 'Checkout · ' + route.join('  →  ')
                       : 'Ø ' + avg(p.stats) + '   ·   ' + p.stats.legs + ' Legs'}
@@ -335,6 +339,12 @@ function Game({
                     <div key={i} className={i === t.who ? 'active' : ''}>
                       <b>{x.name}</b>
                       <small>
+                        {cup && (
+                          <>
+                            {' '}
+                            {x.stats.sets} S · {x.stats.setLegs} im Set ·{' '}
+                          </>
+                        )}
                         {x.stats.legs} L · Ø {avg(x.stats)}
                       </small>
                       <b>{x.rest}</b>
@@ -358,6 +368,7 @@ function Game({
           <div>
             {mode !== 'Manuell' && (
               <Studio
+                cup={cup}
                 {...{ board, data, update, settings, change }}
                 blocked={!!sheet}
                 onShot={input}
@@ -411,6 +422,19 @@ function Game({
               <button onClick={() => settings({ voice: !s.voice })}>
                 {s.voice ? <Volume2 /> : <VolumeX />}Sprache {s.voice ? 'an' : 'aus'}
               </button>
+              {cup && (
+                <button
+                  disabled={!last}
+                  onClick={() => {
+                    const items = t.items.length ? t.items : prev?.items || []
+                    const i = m.events.findIndex((e) => e.id === items[0]?.id)
+                    if (i >= 0) apply({ ...m, events: m.events.slice(0, i) }, true)
+                    else apply(undo(m), true)
+                  }}
+                >
+                  Aufnahme wiederholen
+                </button>
+              )}
               <button onClick={() => popup('Spielprotokoll')}>Spielprotokoll</button>
               <button
                 onClick={() => {
@@ -420,34 +444,38 @@ function Game({
                 <RotateCcw />
                 Neustart
               </button>
-              <button
-                className="error"
-                onClick={() => {
-                  if (
-                    confirm(
-                      c.start
-                        ? 'Spiel verlassen und laufenden Stand löschen?'
-                        : 'Training abschließen und speichern?',
-                    )
-                  ) {
-                    update({
-                      game: undefined,
-                      ...(!c.start
-                        ? {
-                            history: [
-                              t.darts ? { ...m, events: [...m.events, { end: true, id: uuid() }] } : m,
-                              ...data.history,
-                            ],
-                          }
-                        : {}),
-                    })
-                    home()
-                  }
-                }}
-              >
-                <Flag />
-                {c.start ? 'Spiel abbrechen' : 'Training beenden'}
-              </button>
+              {cup ? (
+                <button onClick={home}>Match pausieren</button>
+              ) : (
+                <button
+                  className="error"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        c.start
+                          ? 'Spiel verlassen und laufenden Stand löschen?'
+                          : 'Training abschließen und speichern?',
+                      )
+                    ) {
+                      update({
+                        game: undefined,
+                        ...(!c.start
+                          ? {
+                              history: [
+                                t.darts ? { ...m, events: [...m.events, { end: true, id: uuid() }] } : m,
+                                ...data.history,
+                              ],
+                            }
+                          : {}),
+                      })
+                      home()
+                    }
+                  }}
+                >
+                  <Flag />
+                  {c.start ? 'Spiel abbrechen' : 'Training beenden'}
+                </button>
+              )}
             </>
           )}
           {sheet === 'Spielprotokoll' && (
@@ -509,7 +537,8 @@ function App() {
     window.scrollTo(0, 0)
   }, [page])
   useEffect(() => {
-    if (!s.wake || !navigator.wakeLock || !['Spiel', 'Kamera einrichten'].includes(page)) return
+    if (!s.wake || !navigator.wakeLock || !['Spiel', 'Kamera einrichten', 'Turniere'].includes(page))
+      return
     let lock: WakeLockSentinel | undefined,
       disposed = false
     async function request() {
@@ -528,6 +557,7 @@ function App() {
       void lock?.release()
     }
   }, [s.wake, page])
+  if (page === 'Turniere') return <Cups {...{ data, update, settings, board, home }} />
   const ended = m && replay(m).winner >= 0
   function start(config: Config) {
     if (page !== 'Spiel' && m && !ended && !confirm('Laufendes Spiel ersetzen?')) return
@@ -539,6 +569,7 @@ function App() {
   const props = { data, update, settings, board }
   const nav = [
     ['Start', Home],
+    ['Turniere', Trophy],
     ['Statistiken', BarChart3],
     ['Einstellungen', Settings2],
   ] as const
@@ -666,6 +697,8 @@ function App() {
               clear={() => {
                 if (confirm('Alle Spiele, Einstellungen und Kalibrierungen auf diesem Gerät löschen?')) {
                   localStorage.removeItem(key)
+                  localStorage.removeItem('dartvision.players')
+                  indexedDB.deleteDatabase('dartvision-cups')
                   location.reload()
                 }
               }}

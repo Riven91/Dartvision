@@ -35,7 +35,13 @@ export type Control = 'zoom' | 'focusDistance' | 'exposureCompensation'
 type Detail = MediaTrackSettings & Partial<Record<Control, number>>
 type Range = { min: number; max: number; step: number }
 type Caps = MediaTrackCapabilities & Partial<Record<Control, Range>> & { focusMode?: string[] }
-export function useCamera(id: string, enabled: boolean) {
+let warm: { id: string; stream: MediaStream } | undefined
+export const cameraWarm = () => !!warm?.stream.active
+export function release() {
+  warm?.stream.getTracks().forEach((x) => x.stop())
+  warm = undefined
+}
+export function useCamera(id: string, enabled: boolean, cup = false) {
   const video = useRef<HTMLVideoElement>(null)
   const [devices, list] = useState<MediaDeviceInfo[]>([]),
     [error, fail] = useState(''),
@@ -59,7 +65,10 @@ export function useCamera(id: string, enabled: boolean) {
     const v = video.current!
     info(undefined)
     fail('')
-    if (!enabled || !visible || !v) return
+    if (!enabled || !visible || !v) {
+      release()
+      return
+    }
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       fail(
         !window.isSecureContext
@@ -71,7 +80,13 @@ export function useCamera(id: string, enabled: boolean) {
     let stopped = false,
       stream: MediaStream | undefined
     const stop = () => stream?.getTracks().forEach((t) => t.stop())
-    void acquire(id)
+    const reuse =
+      cup && warm?.id === id && warm.stream.active && !warm.stream.getVideoTracks()[0]?.muted
+        ? warm.stream
+        : undefined
+    if (!reuse) release()
+    warm = undefined
+    void (reuse ? Promise.resolve(reuse) : acquire(id))
       .then(async (s) => {
         stream = s
         if (stopped) {
@@ -113,11 +128,17 @@ export function useCamera(id: string, enabled: boolean) {
       })
     return () => {
       stopped = true
-      stop()
+      if (cup && stream?.active && !document.hidden) {
+        const old = stream
+        warm = { id, stream }
+        setTimeout(() => {
+          if (warm?.stream === old) release()
+        }, 90000)
+      } else stop()
       v.onresize = null
       v.srcObject = null
     }
-  }, [id, enabled, tick, visible])
+  }, [id, enabled, tick, visible, cup])
   async function adjust(name: Control, value: number) {
     const t = (video.current?.srcObject as MediaStream | null)?.getVideoTracks()[0]
     if (!t) return
