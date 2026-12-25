@@ -50,3 +50,38 @@ npm run preview
 Playwright nutzt vorhandenes Chromium unter /usr/bin/chromium oder den mit `npx playwright install chromium` installierten Browser. Die E2E-Suite startet ihre eigene Vorschau auf Port 4173. Die Kamera-Tests verwenden ausschließlich synthetische Bildfolgen und im Browser erzeugte Teststreams. Das Startbild ist eine generierte Illustration. Es dient weder als Kalibrierung noch als Testmaterial. Die Lizenzhinweise der ausgelieferten Bibliotheken und Schriften stehen in `public/lizenzen.txt`.
 
 [Deployment und Installation](DEPLOYMENT.md)
+
+## Lokale Turniere
+
+Im Hauptmenü **Turniere → Neues Turnier** wählen. Der Assistent führt durch Modus, Spieler, Regeln, Spielplan und Startfreigabe. Die Startleiste erklärt fehlende Angaben. Sobald die Spielplanvorschau gültig ist, kann man dort oder auf der letzten Seite starten. Zurück im Assistenten behält die Eingaben. Ein noch ungestarteter Entwurf geht beim Neuladen verloren.
+
+* Zwei bis 32 Namen per Komma oder Zeilenumbruch einfügen. Gäste benötigen kein Profil. Unter **Profil bearbeiten** Spitzname und Farbe wählen und bei Bedarf lokal speichern. Identische Anzeigenamen erhalten eine zusätzliche Nummer. Die Reihenfolge mit Ziehen, Pfeiltasten-Schaltflächen oder bei der Auslosung per Zufall ändern.
+* **Standard** gilt für alle Phasen ohne eigene Regel. Bei Best of eine ungerade Gesamtzahl angeben, bei First to das Gewinnziel. Bei Sets zusätzlich die benötigten Gewinnlegs je Set wählen. Bei zwei Legs Vorsprung bedeutet ein maximales Ziel von 0 unbegrenzte Verlängerung. Ein Ziel von 6 macht bei 5:5 das nächste Leg entscheidend. Der Anwurf wechselt nach jedem Leg über Setgrenzen hinweg. Beim Ausbullen am echten Board den Gewinner bestimmen und beim Matchstart auswählen.
+* **MATCH STARTEN** startet die vorgeschlagene Begegnung. Andere freigegebene Begegnungen stehen im Spielplan und im Baum. Solange ein Match offen ist, hat es Vorrang. Über das Haus oder **Match pausieren** zur Übersicht wechseln. **MATCH FORTSETZEN** führt zum gespeicherten Wurf zurück. Den nächsten Start schlägt die App nach Möglichkeit ohne Beteiligte des letzten Matches vor.
+* Die Kamera nutzt dieselben Profile und dieselbe Erkennung wie im Einzelspiel. Zwischen Matches kann der Stream bis zu 90 Sekunden geöffnet bleiben. Das Board leeren, die gespeicherte Position prüfen und auf Wurfbereitschaft warten. Bei festhängender Entnahme nur mit leerer Scheibe zurücksetzen. Bei Kameraausfall manuell weiterzählen.
+* **Zuschauer** in einem zweiten Tab desselben Browserprofils öffnen und auf den Monitor ziehen. Die Aktualisierung erfolgt über BroadcastChannel und IndexedDB. Keine Synchronisation zwischen Geräten. Auf einem Bildschirm kann zwischen Zuschauer- und Bedienansicht gewechselt werden.
+* **Verwaltung** erlaubt Umbenennen, Pausieren, Abbruch, Archivieren, Duplizieren, Löschen, Aufgabe und nachträgliche Wertung. Eine Einzelaufgabe betrifft ein Match. Ausscheiden führt bei weiteren Begegnungen zur kampflosen Wertung. Bei einem offenen Match dieses zuerst abschließen oder neu ansetzen. Ergebnisänderungen zeigen wegfallende Folgeergebnisse vor dem Speichern an. Die letzte Verwaltungsaktion lässt sich auf den vorherigen Gesamtstand zurücksetzen. Dabei entfallen auch spätere Eingaben. Vor umfangreichen Eingriffen zuerst JSON sichern.
+
+### Wertung
+
+| Modus | Ablauf |
+|---|---|
+| Einfaches K.-o. | Setzbaum mit Freilosen. Optional kleines Finale ab vier Qualifizierten. Ohne Platzierungsspiel teilen sich die Halbfinalverlierer Platz drei. |
+| Doppel-K.-o. | Gewinner- und Verliererbaum mit gekreuzten Zuführungen. Bei aktiviertem Reset erzwingt ein Sieg des Verliererbaum-Finalisten im Grand Final ein zweites Finale. Ohne Reset entscheidet das erste Finale. |
+| Liga | Kreisverfahren mit Pausen bei ungerader Zahl und optionalem Rückspiel. Punktgleiche werden anhand der gewählten Kriterien geordnet. Direkter Vergleich zählt Siege innerhalb der punktgleichen Gruppe. Verbleibende Gleichstände werden in einer Entscheidungsleiter ausgespielt. Diese Begegnungen ändern die Ligapunkte nicht. |
+| Gruppen | Die Setzliste verteilt sich reihum auf die Gruppen. Über die Reihenfolge kann man die Gruppen manuell zusammenstellen. Nach den Gruppenspielen werden die besten N jeder Gruppe für den K.-o.-Baum gesetzt. Ein Matching trennt Gruppengegner bei der ersten Paarung. |
+| Schweiz | Die nächste Runde entsteht nach Abschluss der vorherigen Runde. Pro Freilos werden Siegpunkte vergeben. Die Tabelle berücksichtigt Punkte, Buchholz (Summe der Gegnerpunkte), Legdifferenz, Siege und zuletzt die Setzfolge. Die begrenzte Paarungssuche bevorzugt neue Gegner. In späten Runden können Wiederholungen nötig sein. |
+
+**Statistiken** unterscheidet gewertete Begegnungen und tatsächlich mit Wurfprotokoll gespielte Matches. Administrative Ergebnisersetzungen haben kein Einzelwurfprotokoll. Fehlende Wurfwerte werden mit einem Strich gekennzeichnet. Der First-9-Average bezieht sich auf die ersten maximal neun Darts je Spieler und Leg. Bei einer Aufnahme über die Neun-Dart-Grenze ohne eindeutige Aufteilung entfällt der Wert. Schwellen ab 60, 100 und 140 schließen höhere Scores ein. Die Dauer basiert auf der Geräteuhr. Explizite Matchpausen werden beim Fortsetzen abgezogen. Unangekündigte Unterbrechungen können in die Dauer eingehen. Die Restzeit ist eine Schätzung aus bereits gespielten Matches. Zusätzliche Entscheidungsspiele oder ein Reset können sie verlängern.
+
+### Speicherung, Datenschutz und Offlinebetrieb
+
+Die bestehende Einzelspielablage bleibt unverändert. Spielerprofile liegen im lokalen Browserspeicher. Turnierstände verwenden das Datenmodell Version 1 in der separaten IndexedDB **dartvision-cups**. Datenbankversion 2 ergänzt den Belegungsstatus des Boards. Turnier, vorheriger Stand, Verwaltungsrücknahme und Boardbelegung werden transaktional gespeichert. Veraltete Revisionen werden bei konkurrierenden Schreibzugriffen abgewiesen. Nach einem Fehler neu laden und den zuletzt gespeicherten Stand prüfen. Wiederherstellung setzt voraus, dass der Browser die Website-Daten behält.
+
+Über **JSON speichern** den Turnierstand inklusive Namen und Ereignissen sichern. Beim Import wird eine eigenständige Kopie erzeugt. CSV ist für Tabellenkalkulationen gedacht. **Drucken / PDF** verwendet den jeweiligen Browserdruck und eine kompakte Darstellung. Zum Übertragen zwischen Geräten JSON verwenden. Dateien mit Spielernamen vertraulich behandeln. Offline vorab unter Einstellungen die Cache-Bereitschaft prüfen. Keine Kameraaufnahmen im Export.
+
+### Tests und Grenzen
+
+Die vorhandenen npm-Kommandos schließen Turniertests ein. Die reproduzierbaren Simulationen in `tests/unit/cup.test.ts` verwenden den Seed 123456 und spielen Ergebnisse auf Begegnungsebene ein. Die Browsertests in `tests/browser/cup.spec.ts` prüfen zusätzlich echte Bedienabläufe. Die Bildschirmgrößen, Gerätefaktoren und CPU-Drosselung in Chromium sind Emulationen. Native Windows-Skalierung, Safari auf iOS, echte Kameras, Dauerbetrieb bei vollen Turnierarchiven, Geräte-Neustart und Browser-Speicherbereinigung benötigen gesonderte Hardwareprüfungen.
+
+[Screenshots der Turnieransichten](docs/turnier)

@@ -11,6 +11,7 @@ import { defaults, uuid, replay } from './game'
 import { Sheet, type Props } from './main'
 export type { Change }
 type StudioProps = Props & {
+  cup?: boolean
   onShot?: (e: Action, id: string) => void
   switchManual?: () => void
   blocked?: boolean
@@ -104,6 +105,7 @@ function Monitor(
 }
 const empty = { correct: 0, wrong: 0, missed: 0, falseAlarms: 0 }
 export function Studio({
+  cup,
   data,
   board,
   settings,
@@ -116,7 +118,7 @@ export function Studio({
 }: StudioProps) {
   const s = data.settings
   const [enabled, enable] = useState(!onShot || !!data.cal)
-  const cam = useCamera(s.device, enabled)
+  const cam = useCamera(s.device, enabled, cup)
   const { video, detail: d } = cam
   const profile = JSON.stringify([
     d?.deviceId,
@@ -334,6 +336,9 @@ export function Studio({
               save={accept}
               cancel={() => freeze(undefined)}
             />
+          )}
+          {active && (
+            <button onClick={() => command('free')}>Leere Scheibe · Erkennung zurücksetzen</button>
           )}
           {active && cal && video.current && (
             <>

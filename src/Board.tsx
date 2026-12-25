@@ -117,7 +117,12 @@ export function Input({
           }}
         >
           <label>
-            Aufnahmesumme {c.doubleIn && !open ? 'ab dem ersten Doppel' : ''}
+            Aufnahmesumme{' '}
+            {c.doubleIn && !open
+              ? c.master
+                ? 'ab dem ersten Doppel oder Triple'
+                : 'ab dem ersten Doppel'
+              : ''}
             <input
               required
               type="number"
