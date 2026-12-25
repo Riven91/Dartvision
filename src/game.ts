@@ -116,9 +116,10 @@ export type Turn = {
   bust: boolean
   won: boolean
   remaining: number
+  openAtStart: boolean
 }
-function turn(who: number, remaining: number): Turn {
-  return { who, items: [], score: 0, darts: 0, bust: false, won: false, remaining }
+function turn(who: number, remaining: number, openAtStart: boolean): Turn {
+  return { who, items: [], score: 0, darts: 0, bust: false, won: false, remaining, openAtStart }
 }
 export function replay({ config: c, events }: Match) {
   const players = c.names.map((name) => ({
@@ -128,7 +129,7 @@ export function replay({ config: c, events }: Match) {
     stats: stats(),
   }))
   const log: Turn[] = []
-  let current = turn(0, c.start),
+  let current = turn(0, c.start, players[0].open),
     winner = -1,
     leg = 1
   const ids = new Set<string>()
@@ -175,6 +176,7 @@ export function replay({ config: c, events }: Match) {
       s.points -= t.score
       t.score = 0
       p.rest = t.remaining
+      p.open = t.openAtStart
     } else if (left === 0) {
       t.won = true
       p.rest = 0
@@ -198,7 +200,7 @@ export function replay({ config: c, events }: Match) {
           player.open = !c.doubleIn
         }
       }
-      current = turn(next, players[next].rest)
+      current = turn(next, players[next].rest, players[next].open)
     }
   }
   return { players, current, winner, leg, log, active: players[current.who], previous: log.at(-1) }

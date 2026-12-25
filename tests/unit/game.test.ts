@@ -29,6 +29,26 @@ describe('Spiel', () => {
   })
   it('Double In', () =>
     expect(replay(match(['T20', 'D5'], 301, { doubleIn: true })).active.rest).toBe(291))
+  it('Double In nach Bust in der ersten Aufnahme erneut erforderlich', () => {
+    const m = match(['D10', 'T20'], 40, { doubleIn: true })
+    expect(replay(undo(m)).active.open).toBe(true)
+    const s = replay(match(['D10', 'T20', { end: true }, 'S20'], 40, { doubleIn: true }))
+    expect(s.active.open).toBe(false)
+    expect(s.active.rest).toBe(40)
+    expect(s.active.stats.points).toBe(0)
+  })
+  it('Double In nach Bust durch Summeneingabe erneut erforderlich', () => {
+    const s = replay(match([{ total: 80, count: 2 }], 40, { doubleIn: true }))
+    expect(s.previous?.bust).toBe(true)
+    expect(s.players[0].open).toBe(false)
+    expect(s.players[0].rest).toBe(40)
+  })
+  it('Double In aus einer früheren Aufnahme bleibt nach Bust erhalten', () => {
+    const s = replay(match(['D5', { end: true }, 'T20', 'S20'], 40, { doubleIn: true, names: ['A'] }))
+    expect(s.previous?.bust).toBe(true)
+    expect(s.active.open).toBe(true)
+    expect(s.active.rest).toBe(10)
+  })
   it.each([
     ['Double', 'D20', 40],
     ['Double', 'Bull', 50],
